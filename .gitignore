@@ -4,6 +4,10 @@
 !/README.md
 !/docker-compose.yml
 !/.env.example
+!/homeserver-logo.png
+!/homeserver-logo.pxd
+!/homeserver-logo-prototype.png
+!/homeserver-logo-transparent.png
 !/config/
 
 # Never commit local secrets.
