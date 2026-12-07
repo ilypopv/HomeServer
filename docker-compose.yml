@@ -82,6 +82,28 @@ services:
     networks:
       - media_net
 
+  papra:
+    image: ghcr.io/papra-hq/papra:latest
+    container_name: papra
+    restart: unless-stopped
+    user: "${PAPRA_UID:-501}:${PAPRA_GID:-20}"
+    environment:
+      AUTH_SECRET: ${PAPRA_AUTH_SECRET:?Set PAPRA_AUTH_SECRET in .env}
+      APP_BASE_URL: http://100.102.128.17:1221
+      DATABASE_ENCRYPTION_KEY: ${PAPRA_DATABASE_ENCRYPTION_KEY:?Set PAPRA_DATABASE_ENCRYPTION_KEY in .env}
+      DOCUMENT_STORAGE_ENCRYPTION_IS_ENABLED: "true"
+      DOCUMENT_STORAGE_DOCUMENT_KEY_ENCRYPTION_KEYS: ${PAPRA_DOCUMENT_KEY_ENCRYPTION_KEYS:?Set PAPRA_DOCUMENT_KEY_ENCRYPTION_KEYS in .env}
+    volumes:
+      - type: bind
+        source: /Volumes/TOSHIBA_HDD/HomeServerData/papra/app-data
+        target: /app/app-data
+        bind:
+          create_host_path: false
+    ports:
+      - "100.102.128.17:1221:1221"
+    networks:
+      - media_net
+
   navidrome:
     image: navidrome/navidrome:latest
     container_name: navidrome

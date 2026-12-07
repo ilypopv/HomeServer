@@ -14,6 +14,7 @@
     - `data/Cinema/` (`Movies/`, `Series/`) — exposed as SMB share `Cinema`
     - `data/Music/` — exposed as SMB share `Music`
     - `data/downloads/` — Transmission download directory
+  - `/Volumes/TOSHIBA_HDD/HomeServerData/papra/app-data/` — Papra database and document archive (encrypted by Papra)
 
 ### Services
 
@@ -25,6 +26,7 @@
 | **Sonarr** | Docker (`media_net`) | `8989` | `http://100.102.128.17:8989` | TV show automation |
 | **Prowlarr** | Docker (`media_net`) | `9696` | `http://100.102.128.17:9696` | Indexer manager |
 | **Flaresolverr** | Docker (`media_net`) | — | Internal only (`http://flaresolverr:8191`) | Cloudflare solver for Prowlarr |
+| **Papra** | Docker (`media_net`) | `1221` | `http://100.102.128.17:1221` | Private document archive; persistent data on Toshiba HDD |
 | **Jellyfin** | Native macOS | `8096` | `http://100.102.128.17:8096` | VideoToolbox & Metal hardware transcoding |
 | **Transmission** | Native macOS (`brew`) | `9091` | `http://100.102.128.17:9091` | Torrent client (`data/downloads`) |
 | **macmon** | Native macOS (`brew`) | `9090` | `http://100.102.128.17:9090/json` | M4 power, CPU, memory & thermals |

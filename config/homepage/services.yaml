@@ -117,3 +117,10 @@
           url: http://host.docker.internal:9091
           username: {{HOMEPAGE_VAR_TRANSMISSION_USER}}
           password: {{HOMEPAGE_VAR_TRANSMISSION_PASS}}
+
+- Documents:
+    - Papra:
+        href: http://100.102.128.17:1221
+        icon: mdi-file-document-multiple
+        description: Private document archive
+        siteMonitor: http://papra:1221
