@@ -72,7 +72,7 @@ services:
       - HOMEPAGE_ALLOWED_HOSTS=100.102.128.17:3000,localhost:3000
     volumes:
       - /Volumes/SAMSUNG_SSD/HomeServer/config/homepage:/app/config
-      - /Volumes/SAMSUNG_SSD/HomeServer/homeserver-logo.png:/app/public/homeserver-logo.png:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/homeserver-logo.png:/app/public/homeserver-logo.png:ro
       - /Volumes/SAMSUNG_SSD/HomeServer/data:/data:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     extra_hosts:

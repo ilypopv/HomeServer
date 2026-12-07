@@ -4,11 +4,8 @@
 !/README.md
 !/docker-compose.yml
 !/.env.example
-!/homeserver-logo.png
-!/homeserver-logo.pxd
-!/homeserver-logo-prototype.png
-!/homeserver-logo-transparent.png
 !/config/
+!/assets/
 
 # Never commit local secrets.
 /.env
@@ -34,6 +31,14 @@
 /config/beets/*
 !/config/beets/clean_tags.py
 !/config/beets/config.yaml
+
+/assets/*
+!/assets/branding/
+/assets/branding/*
+!/assets/branding/homeserver/
+/assets/branding/homeserver/*
+!/assets/branding/homeserver/homeserver-logo.png
+!/assets/branding/homeserver/homeserver-logo.pxd
 
 # Media, databases, logs, runtime files, and OS metadata.
 /data/

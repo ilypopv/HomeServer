@@ -9,6 +9,7 @@
   - `config/` — persistent configs and databases (isolated from `/data`):
     - `homepage/`, `prowlarr/`, `radarr/`, `sonarr/`, `navidrome/`
     - `jellyfin/` — symlinked from `~/Library/Application Support/jellyfin` -> `config/jellyfin/data`
+  - `assets/branding/homeserver/` — logo PNG served by Homepage and editable PXD source
   - `data/` — unified media and download root (mounted as `/data` in `*arr` so **hardlinks** work without duplicating files):
     - `data/Cinema/` (`Movies/`, `Series/`) — exposed as SMB share `Cinema`
     - `data/Music/` — exposed as SMB share `Music`
