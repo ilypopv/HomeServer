@@ -1,0 +1,40 @@
+# Track only reviewed project files.
+/*
+!/.gitignore
+!/README.md
+!/docker-compose.yml
+!/.env.example
+!/config/
+
+# Never commit local secrets.
+/.env
+/.env.*
+!/.env.example
+
+# Exclude generated and application state by default.
+/config/*
+!/config/homepage/
+!/config/beets/
+
+/config/homepage/*
+!/config/homepage/bookmarks.yaml
+!/config/homepage/custom.css
+!/config/homepage/custom.js
+!/config/homepage/docker.yaml
+!/config/homepage/kubernetes.yaml
+!/config/homepage/proxmox.yaml
+!/config/homepage/services.yaml
+!/config/homepage/settings.yaml
+!/config/homepage/widgets.yaml
+
+/config/beets/*
+!/config/beets/clean_tags.py
+!/config/beets/config.yaml
+
+# Media, databases, logs, runtime files, and OS metadata.
+/data/
+*.db
+*.db-*
+*.log
+*.pid
+.DS_Store

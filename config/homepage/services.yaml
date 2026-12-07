@@ -1,0 +1,119 @@
+- System:
+    - Mac Power:
+        icon: mdi-flash
+        href: http://100.102.128.17:9090/json
+        description: Apple Silicon M4 Power
+        widget:
+          type: customapi
+          url: http://host.docker.internal:9090/json
+          refreshInterval: 5000
+          mappings:
+            - field: sys_power
+              label: System
+              format: number
+              suffix: " W"
+            - field: all_power
+              label: SoC
+              format: number
+              suffix: " W"
+            - field: cpu_power
+              label: CPU
+              format: number
+              suffix: " W"
+            - field: gpu_power
+              label: GPU
+              format: number
+              suffix: " W"
+
+    - Mac Load & Temp:
+        icon: mdi-apple
+        href: http://100.102.128.17:9090/json
+        description: CPU, Memory & Thermals
+        widget:
+          type: customapi
+          url: http://host.docker.internal:9090/json
+          refreshInterval: 5000
+          mappings:
+            - field: cpu_usage_pct
+              label: CPU Load
+              format: number
+              suffix: "%"
+            - field: memory.pressure_percent
+              label: Mem Pressure
+              format: number
+              suffix: "%"
+            - field: temp.cpu_temp_avg
+              label: CPU Temp
+              format: number
+              suffix: " °C"
+            - field: temp.gpu_temp_avg
+              label: GPU Temp
+              format: number
+              suffix: " °C"
+
+
+- Media:
+    - Jellyfin:
+        href: http://100.102.128.17:8096
+        icon: jellyfin.png
+        description: Movies & Series
+        widget:
+          type: jellyfin
+          url: http://host.docker.internal:8096
+          key: {{HOMEPAGE_VAR_JELLYFIN_KEY}}
+          version: 2
+          enableBlocks: true
+          enableNowPlaying: true
+
+    - Navidrome:
+        href: http://100.102.128.17:4533
+        icon: navidrome.png
+        description: Music Library
+        container: navidrome
+        widget:
+          type: navidrome
+          url: http://navidrome:4533
+          user: {{HOMEPAGE_VAR_NAVIDROME_USER}}
+          token: {{HOMEPAGE_VAR_NAVIDROME_TOKEN}}
+          salt: {{HOMEPAGE_VAR_NAVIDROME_SALT}}
+
+- Automation & Downloads:
+    - Radarr:
+        href: http://100.102.128.17:7878
+        icon: radarr.png
+        description: Movie Automation
+        container: radarr
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: {{HOMEPAGE_VAR_RADARR_KEY}}
+
+    - Sonarr:
+        href: http://100.102.128.17:8989
+        icon: sonarr.png
+        description: TV Shows Automation
+        container: sonarr
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: {{HOMEPAGE_VAR_SONARR_KEY}}
+
+    - Prowlarr:
+        href: http://100.102.128.17:9696
+        icon: prowlarr.png
+        description: Indexer Manager
+        container: prowlarr
+        widget:
+          type: prowlarr
+          url: http://prowlarr:9696
+          key: {{HOMEPAGE_VAR_PROWLARR_KEY}}
+
+    - Transmission:
+        href: http://100.102.128.17:9091
+        icon: transmission.png
+        description: Torrent Client
+        widget:
+          type: transmission
+          url: http://host.docker.internal:9091
+          username: {{HOMEPAGE_VAR_TRANSMISSION_USER}}
+          password: {{HOMEPAGE_VAR_TRANSMISSION_PASS}}

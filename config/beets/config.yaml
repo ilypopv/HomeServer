@@ -1,0 +1,29 @@
+directory: /Volumes/SAMSUNG_SSD/HomeServer/data/Music
+library: /Volumes/SAMSUNG_SSD/HomeServer/config/beets/library.db
+    
+plugins: musicbrainz duplicates scrub
+    
+import:
+  copy: no
+  move: yes              # раскладывает файлы в папки по шаблону ниже
+  write: yes             # записывает чистые теги в файлы
+  incremental: yes       # при повторных запусках пропускает уже импортированные папки
+  quiet: yes             # не спрашивает Accept/Skip
+  quiet_fallback: skip   # если не уверен — пропускает, не гадает вслепую
+  timid: no
+  log: /Volumes/SAMSUNG_SSD/HomeServer/config/beets/import.log
+
+musicbrainz:
+  ratelimit: 1
+  ratelimit_interval: 1.5
+
+match:
+  strong_rec_thresh: 0.10  # авто-принятие при 90%+ совпадении (1 - 0.10)
+
+paths:
+  default: $albumartist/$album%aunique{}/$track $title
+  comp: Compilations/$album%aunique{}/$track $title
+  singleton: $artist/$title
+
+duplicates:
+  keys: [albumartist, album, title]  # дубликаты только внутри одного альбома

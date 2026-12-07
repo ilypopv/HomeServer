@@ -1,0 +1,98 @@
+networks:
+  media_net:
+    driver: bridge
+
+services:
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    environment:
+      - PUID=501
+      - PGID=20
+      - TZ=Europe/Belgrade
+    volumes:
+      - /Volumes/SAMSUNG_SSD/HomeServer/config/prowlarr:/config
+    ports:
+      - "9696:9696"
+    networks:
+      - media_net
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    environment:
+      - PUID=501
+      - PGID=20
+      - TZ=Europe/Belgrade
+    volumes:
+      - /Volumes/SAMSUNG_SSD/HomeServer/config/radarr:/config
+      - /Volumes/SAMSUNG_SSD/HomeServer/data:/data
+    ports:
+      - "7878:7878"
+    networks:
+      - media_net
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    environment:
+      - PUID=501
+      - PGID=20
+      - TZ=Europe/Belgrade
+    volumes:
+      - /Volumes/SAMSUNG_SSD/HomeServer/config/sonarr:/config
+      - /Volumes/SAMSUNG_SSD/HomeServer/data:/data
+    ports:
+      - "8989:8989"
+    networks:
+      - media_net
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Europe/Belgrade
+    networks:
+      - media_net
+    restart: unless-stopped
+
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - TZ=Europe/Belgrade
+      - HOMEPAGE_ALLOWED_HOSTS=100.102.128.17:3000,localhost:3000
+    volumes:
+      - /Volumes/SAMSUNG_SSD/HomeServer/config/homepage:/app/config
+      - /Volumes/SAMSUNG_SSD/HomeServer/data:/data:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "3000:3000"
+    networks:
+      - media_net
+
+  navidrome:
+    image: navidrome/navidrome:latest
+    container_name: navidrome
+    user: "501:20"
+    restart: unless-stopped
+    environment:
+      - ND_LOGLEVEL=info
+      - TZ=Europe/Belgrade
+    volumes:
+      - /Volumes/SAMSUNG_SSD/HomeServer/config/navidrome:/data
+      - /Volumes/SAMSUNG_SSD/HomeServer/data/Music:/music:ro
+    ports:
+      - "4533:4533"
+    networks:
+      - media_net

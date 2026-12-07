@@ -1,0 +1,34 @@
+---
+- greeting:
+    text: HomeServer
+    text_size: xl
+
+- resources:
+    cpu: true
+    memory: true
+    disk: /data
+    diskUnits: bytes
+    uptime: true
+    cputemp: false
+    units: metric
+    refresh: 3000
+
+- search:
+    provider: google
+    focus: false
+    target: _blank
+
+- openmeteo:
+    label: Novi Sad
+    latitude: 45.2671
+    longitude: 19.8335
+    units: metric
+    cache: 5
+
+- datetime:
+    locale: ru-RU
+    text_size: l
+    format:
+      dateStyle: short
+      timeStyle: short
+      hour12: false

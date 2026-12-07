@@ -1,0 +1,1348 @@
+/* ==========================================================================
+   Homepage — "Liquid Glass" visual layer
+   --------------------------------------------------------------------------
+   Targets Homepage v2.9.x markup (verified against the v2.9.1 source):
+     #information-widgets  top widget bar
+     #myTab / #tabs        tabs
+     .services-group       service group wrapper
+     .service-card         individual service card
+     .bookmark-group / a   bookmark group / tile
+     .service-block        small widget metric block
+     #footer / #style      footer controls
+     [role="dialog"]       quick-launch search dialog
+
+   Design rules:
+     • Only the structural header, active tab bar, cards and modal use
+       backdrop-filter. Small metric blocks use cheap translucent fills.
+     • Card blur is removed on narrow/touch viewports and when the device
+       reports low power / save-data (custom.js adds .hp-low-power).
+     • Every animation uses transform/translate/opacity only. Background
+       motion pauses when the tab is hidden and under reduced-motion.
+     • No element is hidden; Homepage's data and functionality stay intact.
+
+   Everything is scoped through Homepage's own IDs/classes so a future
+   container update that renames a Tailwind utility should not break this.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Design tokens — light is the default, .dark overrides.
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: dark light;
+
+  --hp-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI Variable", "Segoe UI", Manrope, system-ui, sans-serif;
+
+  --hp-radius-xl: 22px;
+  --hp-radius-lg: 18px;
+  --hp-radius-md: 14px;
+  --hp-radius-sm: 10px;
+
+  --hp-gutter: clamp(0.75rem, 2vw, 1.5rem);
+
+  /* Tiered GPU budget: one structural surface + cards + modal. */
+  --hp-blur-structural: 14px;
+  --hp-blur-card: 10px;
+  --hp-blur-modal: 14px;
+
+  --hp-bg: #e9f0f8;
+  --hp-bg-image: radial-gradient(1100px 720px at 10% -10%, rgba(255, 255, 255, 0.95), transparent 60%),
+    radial-gradient(900px 720px at 94% 2%, rgba(116, 190, 255, 0.22), transparent 63%),
+    radial-gradient(1000px 820px at 50% 112%, rgba(158, 146, 255, 0.14), transparent 67%),
+    linear-gradient(180deg, #f1f6fc 0%, #e7eef8 54%, #eaf1f8 100%);
+
+  --hp-glow-a: rgba(66, 150, 255, 0.24);
+  --hp-glow-b: rgba(140, 120, 255, 0.18);
+
+  --hp-text: #172230;
+  --hp-text-strong: #0b131d;
+  --hp-muted: #596779;
+  --hp-icon: #33465d;
+  --hp-accent: #0a84ff;
+  --hp-accent-2: #5ac8fa;
+  --hp-focus: rgba(10, 132, 255, 0.85);
+  --hp-selection: rgba(10, 132, 255, 0.24);
+
+  --hp-surface-bg: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.58) 50%,
+    rgba(255, 255, 255, 0.68) 100%
+  );
+  --hp-surface-solid: #f7fafe;
+  --hp-surface-border: rgba(255, 255, 255, 0.94);
+  --hp-surface-shadow: 0 18px 46px rgba(30, 47, 70, 0.15), 0 2px 8px rgba(30, 47, 70, 0.07),
+    0 0 0 1px rgba(125, 150, 182, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(120, 150, 190, 0.1);
+
+  --hp-card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.5));
+  --hp-card-bg-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.66));
+  --hp-card-bg-mobile: rgba(255, 255, 255, 0.9);
+  --hp-card-solid: #f8fbff;
+  --hp-card-border: rgba(125, 150, 182, 0.26);
+  --hp-card-border-hover: rgba(90, 120, 158, 0.44);
+  --hp-card-shadow: 0 14px 34px rgba(31, 50, 75, 0.12), 0 1px 3px rgba(31, 50, 75, 0.1),
+    0 0 0 1px rgba(125, 150, 182, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --hp-card-shadow-hover: 0 8px 18px rgba(31, 50, 75, 0.14), 0 2px 4px rgba(31, 50, 75, 0.08),
+    inset 0 1px 0 #ffffff;
+
+  --hp-inset-bg: rgba(255, 255, 255, 0.58);
+  --hp-chip-bg: rgba(255, 255, 255, 0.6);
+  --hp-chip-border: rgba(125, 150, 182, 0.2);
+  --hp-active-bg: rgba(10, 132, 255, 0.12);
+  --hp-track: rgba(40, 70, 105, 0.16);
+  --hp-progress: #0a84ff;
+  --hp-progress-2: #5ac8fa;
+  --hp-progress-fill: linear-gradient(90deg, rgba(10, 132, 255, 0.62), rgba(90, 200, 250, 0.5));
+
+  --hp-input-bg: rgba(255, 255, 255, 0.7);
+  --hp-input-border: rgba(125, 150, 182, 0.26);
+  --hp-elevated-bg: rgba(248, 251, 255, 0.88);
+  --hp-elevated-solid: #f7fafe;
+  --hp-scrim: radial-gradient(ellipse at center, rgba(20, 30, 45, 0.45), rgba(10, 16, 26, 0.7));
+  --hp-highlight: rgba(255, 255, 255, 0.92);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --hp-bg: #080d14;
+  --hp-bg-image: radial-gradient(900px 660px at 8% -8%, rgba(46, 108, 190, 0.27), transparent 62%),
+    radial-gradient(1000px 760px at 96% 2%, rgba(90, 80, 210, 0.2), transparent 64%),
+    radial-gradient(1100px 820px at 50% 112%, rgba(20, 150, 190, 0.16), transparent 68%),
+    linear-gradient(180deg, #080d14 0%, #0a111a 54%, #070c12 100%);
+
+  --hp-glow-a: rgba(42, 132, 255, 0.28);
+  --hp-glow-b: rgba(126, 105, 255, 0.22);
+
+  --hp-text: #eef4fc;
+  --hp-text-strong: #ffffff;
+  --hp-muted: #9aa8ba;
+  --hp-icon: #c9d8ea;
+  --hp-accent: #6cb8ff;
+  --hp-accent-2: #8ee7ff;
+  --hp-focus: rgba(108, 184, 255, 0.9);
+  --hp-selection: rgba(108, 184, 255, 0.3);
+
+  --hp-surface-bg: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.105),
+    rgba(255, 255, 255, 0.045) 52%,
+    rgba(255, 255, 255, 0.065)
+  );
+  --hp-surface-solid: #111923;
+  --hp-surface-border: rgba(255, 255, 255, 0.14);
+  --hp-surface-shadow: 0 22px 52px rgba(0, 0, 0, 0.46), 0 2px 10px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.24);
+
+  --hp-card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.028));
+  --hp-card-bg-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.135), rgba(255, 255, 255, 0.055));
+  --hp-card-bg-mobile: rgba(23, 31, 43, 0.9);
+  --hp-card-solid: #141d28;
+  --hp-card-border: rgba(255, 255, 255, 0.12);
+  --hp-card-border-hover: rgba(255, 255, 255, 0.22);
+  --hp-card-shadow: 0 14px 34px rgba(0, 0, 0, 0.38), 0 1px 2px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --hp-card-shadow-hover: 0 10px 22px rgba(0, 0, 0, 0.38), 0 2px 4px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  --hp-inset-bg: rgba(255, 255, 255, 0.055);
+  --hp-chip-bg: rgba(255, 255, 255, 0.07);
+  --hp-chip-border: rgba(255, 255, 255, 0.12);
+  --hp-active-bg: rgba(108, 184, 255, 0.18);
+  --hp-track: rgba(255, 255, 255, 0.15);
+  --hp-progress: #67b6ff;
+  --hp-progress-2: #7fe7ff;
+  --hp-progress-fill: linear-gradient(90deg, rgba(103, 182, 255, 0.55), rgba(127, 231, 255, 0.34));
+
+  --hp-input-bg: rgba(255, 255, 255, 0.08);
+  --hp-input-border: rgba(255, 255, 255, 0.14);
+  --hp-elevated-bg: rgba(17, 25, 35, 0.88);
+  --hp-elevated-solid: #111923;
+  --hp-scrim: radial-gradient(ellipse at center, rgba(3, 8, 16, 0.55), rgba(0, 4, 10, 0.8));
+  --hp-highlight: rgba(255, 255, 255, 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   2. Canvas + ambient mesh
+   -------------------------------------------------------------------------- */
+html:root {
+  background-color: var(--hp-bg);
+  background-image: var(--hp-bg-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  scrollbar-color: var(--hp-chip-border) transparent;
+}
+
+/* Override Homepage's opaque body/#__next paint so the fixed mesh shows
+   through. html keeps the fallback colour, so this is safe if cosmetics fail. */
+html:root body,
+html:root #__next {
+  background-color: transparent;
+  background-image: none;
+}
+
+html,
+body {
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--hp-font);
+  color: var(--hp-text);
+  isolation: isolate;
+}
+
+/* Two large, very soft radial glows. No blur filter — just gradients on
+   compositor-friendly layers. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  will-change: transform, translate;
+}
+
+body::before {
+  top: -34vmax;
+  left: -24vmax;
+  width: 90vmax;
+  height: 90vmax;
+  background: radial-gradient(circle at 50% 50%, var(--hp-glow-a), transparent 64%);
+  animation: hp-float-a 46s ease-in-out infinite alternate;
+  translate: calc(var(--hp-parallax-x, 0px) * -1) calc(var(--hp-parallax-y, 0px) * -1);
+  transition: translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body::after {
+  right: -28vmax;
+  bottom: -38vmax;
+  width: 80vmax;
+  height: 80vmax;
+  background: radial-gradient(circle at 50% 50%, var(--hp-glow-b), transparent 66%);
+  animation: hp-float-b 58s ease-in-out infinite alternate;
+  translate: var(--hp-parallax-x, 0px) var(--hp-parallax-y, 0px);
+  transition: translate 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes hp-float-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(5vmax, 3vmax, 0) scale(1.08);
+  }
+}
+
+@keyframes hp-float-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  to {
+    transform: translate3d(-4vmax, -3vmax, 0) scale(1);
+  }
+}
+
+html.hp-page-hidden body::before,
+html.hp-page-hidden body::after {
+  animation-play-state: paused;
+}
+
+/* Main scroll container: never allow horizontal page scroll; keep native
+   vertical scrolling and respect notches in landscape. */
+#inner_wrapper {
+  overflow-x: hidden;
+  padding-left: calc(env(safe-area-inset-left) + 0px);
+  padding-right: calc(env(safe-area-inset-right) + 0px);
+}
+
+::selection {
+  background: var(--hp-selection);
+  color: var(--hp-text-strong);
+}
+
+html:root ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html:root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:root ::-webkit-scrollbar-thumb {
+  background-color: var(--hp-chip-border);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+html:root ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hp-muted);
+  background-clip: padding-box;
+}
+
+/* --------------------------------------------------------------------------
+   3. Structural glass — header, tabs, footer
+   -------------------------------------------------------------------------- */
+#information-widgets {
+  margin: var(--hp-gutter) var(--hp-gutter) 0;
+  padding: 0.875rem clamp(0.875rem, 1.4vw, 1.25rem);
+  border: 1px solid var(--hp-surface-border);
+  border-radius: var(--hp-radius-lg);
+  background: var(--hp-surface-bg);
+  box-shadow: var(--hp-surface-shadow);
+  -webkit-backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+  backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+}
+
+#widgets-wrap {
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+#information-widgets-right {
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+/* A hairline between search, weather and the clock. Only on wide headers
+   where the widgets share one row, so it never leads a wrapped line. */
+@media (min-width: 1024px) {
+  #information-widgets-right > * + * {
+    position: relative;
+  }
+
+  #information-widgets-right > * + *::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -0.375rem;
+    width: 1px;
+    height: 1.75rem;
+    transform: translateY(-50%);
+    background: linear-gradient(to bottom, transparent, var(--hp-chip-border), transparent);
+    pointer-events: none;
+  }
+}
+
+/* Greeting / clock / weather type */
+#information-widgets .information-widget-greeting span,
+#information-widgets .information-widget-datetime span {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+#information-widgets .information-widget-openmeteo .primary-text {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+#information-widgets .information-widget-resource {
+  padding: 0.125rem 0;
+}
+
+#information-widgets .information-widget-resource .resource-icon {
+  color: var(--hp-icon);
+  opacity: 0.88;
+}
+
+#information-widgets .information-widget-resource .resource-usage {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--hp-track);
+  overflow: hidden;
+}
+
+#information-widgets .information-widget-resource .resource-usage > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--hp-progress-fill);
+}
+
+/* Search field */
+#information-widgets .information-widget-search {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+#information-widgets .information-widget-search > div {
+  width: 100%;
+  height: 2.5rem;
+  min-width: 0;
+  margin: 0.125rem 0;
+}
+
+#information-widgets .information-widget-search input[type="text"] {
+  height: 100%;
+  padding: 0 3.25rem 0 1rem;
+  border: 1px solid var(--hp-input-border);
+  border-radius: 999px;
+  background: var(--hp-input-bg);
+  color: var(--hp-text);
+  font-size: 0.8125rem;
+  box-shadow: inset 0 1px 0 var(--hp-highlight);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+#information-widgets .information-widget-search input[type="text"]::placeholder {
+  color: var(--hp-muted);
+  opacity: 0.9;
+}
+
+#information-widgets .information-widget-search input[type="text"]:focus {
+  border-color: var(--hp-accent);
+  background: var(--hp-elevated-bg);
+  box-shadow: 0 0 0 3px var(--hp-selection), inset 0 1px 0 var(--hp-highlight);
+  outline: none;
+}
+
+#information-widgets .information-widget-search [role="listbox"] {
+  padding: 0.25rem;
+  border: 1px solid var(--hp-surface-border);
+  border-radius: 12px;
+  background: var(--hp-elevated-bg);
+  box-shadow: var(--hp-card-shadow);
+  -webkit-backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+  backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+}
+
+#information-widgets .information-widget-search button {
+  right: 0.375rem;
+  /* The provider button is positioned against Homepage's zero-height Listbox
+     wrapper that sits right under the input, so `bottom` is measured from the
+     input's lower edge. 3px keeps the 34px control centred in the 40px pill. */
+  bottom: 0.1875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--hp-chip-bg);
+  color: var(--hp-text);
+  transform: none;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+#information-widgets .information-widget-search button:hover {
+  background: var(--hp-active-bg);
+  color: var(--hp-accent);
+}
+
+#information-widgets .information-widget-search button svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Tabs (only rendered when layout.tab is configured) */
+#tabs {
+  margin: var(--hp-gutter) var(--hp-gutter) 0;
+}
+
+#tabs #myTab {
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border: 1px solid var(--hp-surface-border);
+  border-radius: 16px;
+  background: var(--hp-surface-bg);
+  box-shadow: var(--hp-surface-shadow);
+  -webkit-backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+  backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#tabs #myTab::-webkit-scrollbar {
+  display: none;
+}
+
+#tabs #myTab > li {
+  flex: 1 1 0;
+  width: auto;
+  min-width: max-content;
+  height: auto;
+}
+
+#tabs #myTab button {
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0 0.875rem;
+  border-radius: 12px;
+  color: var(--hp-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+#tabs #myTab button[aria-selected="true"] {
+  background: var(--hp-active-bg);
+  box-shadow: inset 0 1px 0 var(--hp-highlight), 0 0 0 1px var(--hp-chip-border);
+}
+
+#tabs #myTab button[aria-selected="false"]:hover {
+  background: var(--hp-chip-bg);
+}
+
+/* Footer controls */
+#footer {
+  padding: 1rem clamp(0.75rem, 2vw, 1.5rem) calc(1rem + env(safe-area-inset-bottom));
+}
+
+#style {
+  position: relative;
+  width: auto;
+  margin-left: auto;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid var(--hp-chip-border);
+  border-radius: 999px;
+  background: var(--hp-chip-bg);
+  box-shadow: inset 0 1px 0 var(--hp-highlight), 0 8px 22px rgba(15, 25, 40, 0.1);
+  -webkit-backdrop-filter: blur(var(--hp-blur-card)) saturate(140%);
+  backdrop-filter: blur(var(--hp-blur-card)) saturate(140%);
+}
+
+#style > div {
+  flex: 0 0 auto;
+  width: auto;
+  margin-right: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+#style svg {
+  color: var(--hp-icon);
+  transition: color 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+}
+
+#style svg:hover {
+  color: var(--hp-accent);
+}
+
+#style #theme {
+  display: none !important;
+}
+
+#hp-theme-mode {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hp-chip-border);
+  border-radius: 999px;
+  background: var(--hp-input-bg);
+  box-shadow: inset 0 1px 0 var(--hp-highlight);
+}
+
+#hp-theme-mode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hp-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+#style #hp-theme-mode svg {
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#hp-theme-mode button:hover {
+  color: var(--hp-text-strong);
+}
+
+#hp-theme-mode button[aria-pressed="true"] {
+  background: var(--hp-elevated-solid);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16), inset 0 1px 0 var(--hp-highlight);
+  color: var(--hp-text-strong);
+}
+
+#hp-theme-mode button:active {
+  transform: scale(0.96);
+}
+
+#hp-theme-mode button:focus-visible {
+  outline: 2px solid var(--hp-focus);
+  outline-offset: 1px;
+}
+
+/* Colour palette popover. Homepage sizes the panel from #color, which the
+   compact pill layout shrinks to the icon width, so the 11-column grid was
+   crushed. Anchor the panel to the whole pill, clamp it to the viewport and
+   let the swatches fill their columns. */
+#color > div {
+  position: static;
+}
+
+#color > div > div {
+  position: absolute;
+  top: auto;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  left: auto;
+  width: min(22rem, calc(100vw - 1.5rem));
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid var(--hp-surface-border);
+  border-radius: var(--hp-radius-lg);
+  background: var(--hp-elevated-solid);
+  box-shadow: var(--hp-surface-shadow);
+  z-index: 30;
+}
+
+#color > div > div > div {
+  width: 100%;
+}
+
+#color > div > div .grid {
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+}
+
+#color > div > div button > div {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+@media (max-width: 639px) {
+  #color > div > div .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+#footer > #version {
+  margin-top: 0.75rem;
+  opacity: 0.9;
+}
+
+#version span,
+#version a {
+  color: var(--hp-muted);
+}
+
+/* --------------------------------------------------------------------------
+   4. Groups
+   -------------------------------------------------------------------------- */
+#layout-groups,
+#services,
+#bookmarks {
+  margin: 0.75rem var(--hp-gutter) 0.25rem;
+  align-items: flex-start;
+}
+
+.services-group,
+.bookmark-group {
+  padding: 0 0.375rem 0.5rem;
+}
+
+/* Bookmark groups clip for the collapse animation; widening that clip to
+   visible is safe because the Disclosure.Panel performs its own clipping. */
+#inner_wrapper .bookmark-group {
+  overflow: visible;
+}
+
+/* Card shadows need somewhere to fall. The Disclosure.Panel must keep
+   `overflow: hidden` for its height animation, so give the open panel enough
+   padding for the hover shadow and pull the box back with matching negative
+   margins: the cards stay where they were while the shadow can dissipate.
+   Closed panels get no padding, so `height: 0` still collapses cleanly. */
+#inner_wrapper .services-group > div[data-open],
+#inner_wrapper .bookmark-group > div[data-open] {
+  padding: 4rem;
+  margin: -4rem -4rem -3.25rem;
+}
+
+#inner_wrapper .services-group > button,
+#inner_wrapper .bookmark-group > button {
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--hp-radius-sm);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#inner_wrapper .services-group > button:hover,
+#inner_wrapper .bookmark-group > button:hover {
+  background: var(--hp-chip-bg);
+  box-shadow: inset 0 1px 0 var(--hp-highlight);
+}
+
+#inner_wrapper .service-group-name,
+#inner_wrapper .bookmark-group-name {
+  color: var(--hp-text);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+#inner_wrapper .service-group-icon,
+#inner_wrapper .bookmark-group-icon {
+  padding: 3px;
+  border: 1px solid var(--hp-chip-border);
+  border-radius: 9px;
+  background: var(--hp-chip-bg);
+  box-shadow: inset 0 1px 0 var(--hp-highlight);
+}
+
+/* --------------------------------------------------------------------------
+   5. Service cards
+   -------------------------------------------------------------------------- */
+#inner_wrapper .service-card {
+  position: relative;
+  z-index: 0;
+  border: 1px solid var(--hp-card-border);
+  border-radius: var(--hp-radius-md);
+  background: var(--hp-card-bg);
+  box-shadow: var(--hp-card-shadow);
+  color: var(--hp-text);
+  -webkit-backdrop-filter: blur(var(--hp-blur-card)) saturate(135%);
+  backdrop-filter: blur(var(--hp-blur-card)) saturate(135%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease, background-color 0.25s ease;
+}
+
+#inner_wrapper .service-card .service-title {
+  min-height: 3.5rem;
+  align-items: center;
+}
+
+#inner_wrapper .service-card .service-icon {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#inner_wrapper .service-card .service-name {
+  color: var(--hp-text-strong);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+#inner_wrapper .service-card .service-description {
+  margin-top: 1px;
+  color: var(--hp-muted);
+  font-weight: 450;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Inner metric strip (Docker, *arr, customapi, Jellyfin counts, …) */
+#inner_wrapper .service-card .service-container {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+#inner_wrapper .service-card .service-block {
+  flex: 1 1 3.5rem;
+  min-width: 0;
+  margin: 0.125rem;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid var(--hp-chip-border);
+  border-radius: var(--hp-radius-sm);
+  background: var(--hp-inset-bg);
+  box-shadow: inset 0 1px 0 var(--hp-highlight);
+}
+
+#inner_wrapper .service-card .service-block-value {
+  color: var(--hp-text);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+#inner_wrapper .service-card .service-block-label {
+  color: var(--hp-muted);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+
+/* Jellyfin now-playing rows, queue rows, dynamic lists, etc. */
+#inner_wrapper .service-card [class*="bg-theme-200/50"],
+#inner_wrapper .service-card [class*="bg-theme-900/20"] {
+  background-color: var(--hp-inset-bg);
+}
+
+/* Progress fills inside those rows */
+#inner_wrapper .service-card [class~="bg-theme-200"],
+#inner_wrapper .service-card [class*="bg-theme-900/40"] {
+  background-image: var(--hp-progress-fill);
+  background-color: transparent;
+}
+
+/* Status / ping chips: keep Homepage's semantic colours, give them a clean
+   glass shell. Homepage anchors these to the card's top edge with an extra
+   `mr-2`; cancel that margin so top and right insets match exactly.
+   Works for both statusStyle "basic" (text) and "dot" (12px light). */
+#inner_wrapper .service-card .service-tags {
+  top: 0.5rem;
+  right: 0.5rem;
+  margin-right: 0;
+}
+
+#inner_wrapper .service-card .docker-status,
+#inner_wrapper .service-card .ping-status,
+#inner_wrapper .service-card .site-monitor-status,
+#inner_wrapper .service-card .k8s-status,
+#inner_wrapper .service-card .proxmoxstatus {
+  border: 1px solid var(--hp-chip-border);
+  border-radius: 999px;
+  background-color: var(--hp-chip-bg);
+}
+
+/* Only the text variant has a text-* utility child; in dot mode the child is
+   a fixed-size coloured circle, so it is left untouched. */
+#inner_wrapper .service-card .docker-status > div[class*="text-"],
+#inner_wrapper .service-card .ping-status > div[class*="text-"],
+#inner_wrapper .service-card .site-monitor-status > div[class*="text-"],
+#inner_wrapper .service-card .k8s-status > div[class*="text-"],
+#inner_wrapper .service-card .proxmoxstatus > div[class*="text-"] {
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+}
+
+/* Homepage's status colours are tuned for a dark card. Raise contrast for
+   the light theme while leaving the semantic hue intact. */
+html:not(.dark) #inner_wrapper .service-card .service-tags [class*="text-emerald-500"] {
+  color: #047857;
+}
+
+html:not(.dark) #inner_wrapper .service-card .service-tags [class*="text-rose-500"] {
+  color: #be123c;
+}
+
+html:not(.dark) #inner_wrapper .service-card .service-tags [class*="text-orange-400"] {
+  color: #c2410c;
+}
+
+html:not(.dark) #inner_wrapper .service-card .service-tags [class*="text-blue-500"] {
+  color: #1d4ed8;
+}
+
+html:not(.dark) #inner_wrapper .service-card .service-tags [class*="text-black/20"] {
+  color: #5b6777;
+}
+
+/* --------------------------------------------------------------------------
+   6. Bookmarks
+   -------------------------------------------------------------------------- */
+#inner_wrapper .bookmark a {
+  position: relative;
+  z-index: 0;
+  min-height: 2.75rem;
+  overflow: hidden;
+  border: 1px solid var(--hp-card-border);
+  border-radius: var(--hp-radius-md);
+  background: var(--hp-card-bg);
+  box-shadow: var(--hp-card-shadow);
+  color: var(--hp-text);
+  -webkit-backdrop-filter: blur(var(--hp-blur-card)) saturate(135%);
+  backdrop-filter: blur(var(--hp-blur-card)) saturate(135%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease, background-color 0.22s ease;
+}
+
+#inner_wrapper .bookmark a:focus-visible {
+  outline-offset: -2px;
+}
+
+#inner_wrapper .bookmark-icon {
+  background: var(--hp-inset-bg);
+  color: var(--hp-icon);
+}
+
+#inner_wrapper .bookmark-name {
+  color: var(--hp-text-strong);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+#inner_wrapper .bookmark-description {
+  color: var(--hp-muted);
+}
+
+/* Homepage's inner row is 32px tall inside the 44px tile, so content clung to
+   the top. Make the tile a flex container and let the row fill its height,
+   which centres the icon, name and host on one line. Icon-only tiles keep
+   their own 60x60 grid layout. */
+#inner_wrapper .bookmark:not(.grid) a {
+  display: flex;
+}
+
+#inner_wrapper .bookmark:not(.grid) a > .flex {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#inner_wrapper .bookmark:not(.grid) .bookmark-icon {
+  align-self: stretch;
+}
+
+/* --------------------------------------------------------------------------
+   7. Interaction — desktop pointers only
+   -------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  #inner_wrapper .service-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--hp-card-border-hover);
+    background: var(--hp-card-bg-hover);
+    box-shadow: var(--hp-card-shadow-hover);
+  }
+
+  #inner_wrapper .service-card:hover .service-icon {
+    transform: scale(1.04);
+  }
+
+  #inner_wrapper .bookmark a:hover {
+    transform: translateY(-1px);
+    border-color: var(--hp-card-border-hover);
+    background: var(--hp-card-bg-hover);
+    box-shadow: var(--hp-card-shadow-hover);
+  }
+}
+
+/* Visible keyboard focus without changing Homepage's own focus handling. */
+#inner_wrapper :where(a, button, [role="tab"]):focus-visible {
+  outline: 2px solid var(--hp-focus);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   8. Quick-launch dialog
+   -------------------------------------------------------------------------- */
+#inner_wrapper [role="dialog"] > .fixed.inset-0.bg-gray-500 {
+  background: var(--hp-scrim);
+  opacity: 1;
+}
+
+#inner_wrapper [role="dialog"] dialog {
+  width: min(92vw, 40rem);
+  max-width: min(92vw, 40rem);
+  min-width: 0;
+  margin-top: 10vh;
+  padding: 0;
+  border: 1px solid var(--hp-surface-border);
+  border-radius: var(--hp-radius-xl);
+  background: var(--hp-elevated-bg);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 var(--hp-highlight);
+  color: var(--hp-text);
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(var(--hp-blur-modal)) saturate(150%);
+  backdrop-filter: blur(var(--hp-blur-modal)) saturate(150%);
+}
+
+#inner_wrapper [role="dialog"] dialog > input {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--hp-card-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--hp-text);
+  font-family: var(--hp-font);
+  font-size: 1rem;
+  font-weight: 550;
+  outline: none;
+}
+
+#inner_wrapper [role="dialog"] dialog > input::placeholder {
+  color: var(--hp-muted);
+}
+
+#inner_wrapper [role="dialog"] dialog > input:focus {
+  border-bottom-color: var(--hp-accent);
+  box-shadow: 0 1px 0 var(--hp-accent);
+}
+
+#inner_wrapper [role="dialog"] dialog ul button {
+  min-height: 2.75rem;
+  border-radius: 12px;
+  color: var(--hp-text);
+}
+
+#inner_wrapper [role="dialog"] dialog ul button:hover {
+  background: var(--hp-active-bg);
+}
+
+#inner_wrapper [role="dialog"] dialog ul button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Floating mobile search button, when quicklaunch.mobileButtonPosition is set */
+#inner_wrapper button.fixed.rounded-full {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--hp-surface-border);
+  background: var(--hp-elevated-bg);
+  box-shadow: var(--hp-card-shadow);
+  color: var(--hp-text);
+  -webkit-backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+  backdrop-filter: blur(var(--hp-blur-structural)) saturate(150%);
+}
+
+/* --------------------------------------------------------------------------
+   9. Mobile / touch tuning
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  /* Stop the ambient drift and drop per-card backdrop blur. One header
+     surface keeps the glass character while saving GPU/battery. */
+  body::before,
+  body::after {
+    animation: none;
+    will-change: auto;
+  }
+
+  #information-widgets,
+  #tabs #myTab {
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+
+  #style {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--hp-chip-bg);
+  }
+
+  #inner_wrapper .service-card,
+  #inner_wrapper .bookmark a {
+    background: var(--hp-card-bg-mobile);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 640px) {
+  #information-widgets {
+    margin: 0.5rem 0.5rem 0;
+    padding: 0.75rem;
+    border-radius: var(--hp-radius-lg);
+  }
+
+  #information-widgets-right {
+    width: 100%;
+    margin: 0;
+    justify-content: space-between;
+  }
+
+  #information-widgets .information-widget-search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  #information-widgets .information-widget-search > div {
+    height: 2.75rem;
+  }
+
+  #information-widgets .information-widget-search button {
+    bottom: 0.3125rem;
+  }
+
+  /* 16px avoids iOS input zoom. */
+  #information-widgets .information-widget-search input[type="text"] {
+    font-size: 1rem;
+  }
+
+  #layout-groups,
+  #services,
+  #bookmarks {
+    margin: 0.5rem 0.5rem 0.25rem;
+  }
+
+  .services-group,
+  .bookmark-group {
+    padding: 0 0.125rem 0.375rem;
+  }
+
+  #inner_wrapper .service-card {
+    border-radius: var(--hp-radius-md);
+  }
+
+  #tabs {
+    margin: 0.5rem 0.5rem 0;
+  }
+
+  #footer {
+    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  #style {
+    margin-left: auto;
+    margin-right: 0;
+  }
+
+  #hp-theme-mode {
+    gap: 1px;
+  }
+
+  #hp-theme-mode button {
+    width: 2.5rem;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem;
+  }
+
+  #hp-theme-mode button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  #style > div {
+    display: flex;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #color > div > div {
+    right: 0;
+    left: auto;
+    translate: none;
+  }
+
+  #inner_wrapper [role="dialog"] dialog {
+    width: 94vw;
+    max-width: 94vw;
+    margin-top: 6vh;
+  }
+}
+
+@media (hover: none), (any-pointer: coarse), (max-width: 767px) {
+  /* Collapse affordances are hover-only in Homepage; keep them discoverable. */
+  #inner_wrapper .services-group > button svg,
+  #inner_wrapper .bookmark-group > button svg {
+    opacity: 0.45;
+  }
+
+  /* Comfortable tap targets. */
+  #inner_wrapper button.service-tag {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  #tabs #myTab button {
+    min-height: 2.75rem;
+  }
+
+  #style > div {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  #style svg {
+    box-sizing: content-box;
+    padding: 0.5rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   10. Accessibility + performance fallbacks
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+    translate: 0 0;
+    transition: none;
+  }
+
+  #information-widgets,
+  #inner_wrapper .service-card,
+  #inner_wrapper .service-card .service-icon,
+  #inner_wrapper .bookmark a,
+  #tabs #myTab button {
+    transition: none;
+  }
+
+  #inner_wrapper .service-card:hover,
+  #inner_wrapper .service-card:hover .service-icon,
+  #inner_wrapper .bookmark a:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #information-widgets,
+  #tabs #myTab,
+  #style,
+  #inner_wrapper .service-card,
+  #inner_wrapper .bookmark a,
+  #inner_wrapper [role="dialog"] dialog,
+  #inner_wrapper [role="dialog"] dialog ul {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  #information-widgets,
+  #tabs #myTab,
+  #inner_wrapper [role="dialog"] dialog {
+    background: var(--hp-surface-solid);
+  }
+
+  #style {
+    background: var(--hp-elevated-solid);
+  }
+
+  #inner_wrapper .service-card,
+  #inner_wrapper .bookmark a {
+    background: var(--hp-card-solid);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --hp-muted: #374151;
+    --hp-card-bg: rgba(255, 255, 255, 0.94);
+    --hp-card-border: rgba(23, 34, 48, 0.28);
+    --hp-surface-bg: rgba(255, 255, 255, 0.94);
+    --hp-surface-border: rgba(23, 34, 48, 0.3);
+    --hp-inset-bg: rgba(255, 255, 255, 0.86);
+    --hp-chip-border: rgba(23, 34, 48, 0.24);
+  }
+
+  html.dark {
+    --hp-muted: #d6dee9;
+    --hp-card-bg: rgba(18, 26, 37, 0.96);
+    --hp-card-border: rgba(255, 255, 255, 0.34);
+    --hp-surface-bg: rgba(15, 23, 34, 0.96);
+    --hp-surface-border: rgba(255, 255, 255, 0.36);
+    --hp-inset-bg: rgba(255, 255, 255, 0.1);
+    --hp-chip-border: rgba(255, 255, 255, 0.28);
+  }
+
+  #information-widgets,
+  #tabs #myTab,
+  #style,
+  #inner_wrapper .service-card,
+  #inner_wrapper .bookmark a,
+  #inner_wrapper [role="dialog"] dialog {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  #information-widgets,
+  #tabs #myTab,
+  #inner_wrapper [role="dialog"] dialog {
+    background: var(--hp-surface-bg);
+  }
+
+  #style {
+    background: var(--hp-elevated-solid);
+  }
+
+  #inner_wrapper .service-card,
+  #inner_wrapper .bookmark a {
+    background: var(--hp-card-bg);
+  }
+}
+
+/* No backdrop-filter support: solid substitutes, same geometry and contrast. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #information-widgets,
+  #tabs #myTab,
+  #style,
+  #inner_wrapper .service-card,
+  #inner_wrapper .bookmark a,
+  #inner_wrapper [role="dialog"] dialog,
+  #information-widgets .information-widget-search [role="listbox"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  #information-widgets,
+  #tabs #myTab,
+  #information-widgets .information-widget-search [role="listbox"] {
+    background: var(--hp-surface-solid);
+  }
+
+  #inner_wrapper .service-card,
+  #inner_wrapper .bookmark a {
+    background: var(--hp-card-solid);
+  }
+
+  #inner_wrapper [role="dialog"] dialog {
+    background: var(--hp-elevated-solid);
+  }
+
+  #style {
+    background: var(--hp-elevated-solid);
+  }
+}
+
+/* Runtime low-power / save-data mode, set by custom.js. */
+html.hp-low-power {
+  --hp-surface-bg: var(--hp-surface-solid);
+  --hp-card-bg: var(--hp-card-bg-mobile);
+  --hp-elevated-bg: var(--hp-elevated-solid);
+}
+
+html.hp-low-power body::before,
+html.hp-low-power body::after {
+  animation: none;
+}
+
+html.hp-low-power #information-widgets,
+html.hp-low-power #tabs #myTab,
+html.hp-low-power #style,
+html.hp-low-power #inner_wrapper .service-card,
+html.hp-low-power #inner_wrapper .bookmark a,
+html.hp-low-power #inner_wrapper [role="dialog"] dialog {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* JS also flags browsers where backdrop-filter did not pass CSS.supports. */
+html.hp-no-backdrop {
+  --hp-surface-bg: var(--hp-surface-solid);
+  --hp-card-bg: var(--hp-card-solid);
+  --hp-elevated-bg: var(--hp-elevated-solid);
+}
+
+html.hp-no-backdrop #information-widgets,
+html.hp-no-backdrop #tabs #myTab,
+html.hp-no-backdrop #style,
+html.hp-no-backdrop #inner_wrapper .service-card,
+html.hp-no-backdrop #inner_wrapper .bookmark a,
+html.hp-no-backdrop #inner_wrapper [role="dialog"] dialog {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
