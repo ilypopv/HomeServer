@@ -28,6 +28,12 @@
 !/config/homepage/settings.yaml
 !/config/homepage/widgets.yaml
 
+!/immich/
+!/immich/docker-compose.yml
+!/immich/.env.example
+/immich/.env
+/immich/postgres/
+
 /config/beets/*
 !/config/beets/clean_tags.py
 !/config/beets/config.yaml
