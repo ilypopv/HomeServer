@@ -77,6 +77,11 @@
           token: {{HOMEPAGE_VAR_NAVIDROME_TOKEN}}
           salt: {{HOMEPAGE_VAR_NAVIDROME_SALT}}
 
+    - Immich:
+        href: http://100.102.128.17:2283
+        icon: mdi-image-multiple
+        description: Photos & Videos
+
 - Automation & Downloads:
     - Radarr:
         href: http://100.102.128.17:7878
