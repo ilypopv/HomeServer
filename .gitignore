@@ -45,6 +45,8 @@
 /assets/branding/homeserver/*
 !/assets/branding/homeserver/homeserver-logo.png
 !/assets/branding/homeserver/homeserver-logo.pxd
+!/assets/branding/homeserver/homeserver-icon.png
+!/assets/branding/homeserver/homeserver-icon.pxd
 
 # Media, databases, logs, runtime files, and OS metadata.
 /data/
