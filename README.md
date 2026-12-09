@@ -5,7 +5,9 @@
 - **Host:** Mac mini M4 (**16 GB** unified memory, **256 GB** internal SSD) with automatic login and auto-start enabled.
 - **External Storage:** Samsung 970 NVMe (`/Volumes/SAMSUNG_SSD/HomeServer`)
   - `docker-compose.yml` — unified Compose stack on the `media_net` bridge network
+  - `immich/docker-compose.yml` — separate official Immich Compose stack
   - `.env` — secrets and `HOMEPAGE_VAR_*` variables (`chmod 600`, never commit)
+  - `immich/.env` — Immich secrets and storage paths (`chmod 600`, never commit)
   - `config/` — persistent configs and databases (isolated from `/data`):
     - `homepage/`, `prowlarr/`, `radarr/`, `sonarr/`, `navidrome/`
     - `jellyfin/` — symlinked from `~/Library/Application Support/jellyfin` -> `config/jellyfin/data`
@@ -15,6 +17,8 @@
     - `data/Music/` — exposed as SMB share `Music`
     - `data/downloads/` — Transmission download directory
   - `/Volumes/TOSHIBA_HDD/HomeServerData/papra/app-data/` — Papra database and document archive (encrypted by Papra)
+  - `/Volumes/TOSHIBA_HDD/HomeServerData/immich/` — Immich media library
+  - `immich/postgres/` — Immich database on the Samsung SSD
 
 ### Services
 
@@ -27,6 +31,7 @@
 | **Prowlarr** | Docker (`media_net`) | `9696` | `http://100.102.128.17:9696` | Indexer manager |
 | **Flaresolverr** | Docker (`media_net`) | — | Internal only (`http://flaresolverr:8191`) | Cloudflare solver for Prowlarr |
 | **Papra** | Docker (`media_net`) | `1221` | `http://100.102.128.17:1221` | Private document archive; persistent data on Toshiba HDD |
+| **Immich** | Docker Compose (`immich`) | `2283` | `http://100.102.128.17:2283` | Photo and video library on Toshiba HDD; database on Samsung SSD |
 | **Jellyfin** | Native macOS | `8096` | `http://100.102.128.17:8096` | VideoToolbox & Metal hardware transcoding |
 | **Transmission** | Native macOS (`brew`) | `9091` | `http://100.102.128.17:9091` | Torrent client (`data/downloads`) |
 | **macmon** | Native macOS (`brew`) | `9090` | `http://100.102.128.17:9090/json` | M4 power, CPU, memory & thermals |
@@ -52,6 +57,8 @@ All Docker commands run from the server root:
 ```bash
 cd /Volumes/SAMSUNG_SSD/HomeServer
 ```
+
+Immich is a separate Compose project; run its commands from `immich/`.
 
 ### Docker Stack (OrbStack)
 
