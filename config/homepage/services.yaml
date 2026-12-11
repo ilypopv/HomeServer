@@ -129,3 +129,10 @@
         icon: mdi-file-document-multiple
         description: Private document archive
         siteMonitor: http://papra:1221
+
+- AI:
+    - Open WebUI:
+        href: http://100.102.128.17:8080
+        icon: open-webui
+        description: Chat UI for Ollama
+        siteMonitor: http://open-webui:8080
