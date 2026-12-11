@@ -73,6 +73,13 @@ services:
     volumes:
       - /Volumes/SAMSUNG_SSD/HomeServer/config/homepage:/app/config
       - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/homeserver-logo.png:/app/public/homeserver-logo.png:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/favicon/homepage.ico:/app/public/homepage.ico:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/favicon/homepage.ico:/app/public/favicon.ico:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/favicon/favicon-16x16.png:/app/public/favicon-16x16.png:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/favicon/favicon-32x32.png:/app/public/favicon-32x32.png:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/favicon/apple-touch-icon.png:/app/public/apple-touch-icon.png:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/favicon/android-chrome-192x192.png:/app/public/android-chrome-192x192.png:ro
+      - /Volumes/SAMSUNG_SSD/HomeServer/assets/branding/homeserver/favicon/android-chrome-512x512.png:/app/public/android-chrome-512x512.png:ro
       - /Volumes/SAMSUNG_SSD/HomeServer/data:/data:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     extra_hosts:
@@ -117,5 +124,27 @@ services:
       - /Volumes/SAMSUNG_SSD/HomeServer/data/Music:/music:ro
     ports:
       - "4533:4533"
+    networks:
+      - media_net
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+      WEBUI_URL: http://100.102.128.17:8080
+      TZ: Europe/Belgrade
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - type: bind
+        source: /Volumes/TOSHIBA_HDD/HomeServerData/open-webui
+        target: /app/backend/data
+        bind:
+          create_host_path: false
+    ports:
+      - "100.102.128.17:8080:8080"
     networks:
       - media_net
