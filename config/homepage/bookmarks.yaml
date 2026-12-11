@@ -2,14 +2,14 @@
 # For configuration options and examples, please see:
 # https://gethomepage.dev/configs/bookmarks
 
-- Developer:
-    - Github:
-        - icon: mdi-github
-          abbr: GH
-          href: https://github.com/
+#- Developer:
+    #- Github:
+        #- icon: mdi-github
+          #abbr: GH
+          #href: https://github.com/
 
-- Entertainment:
-    - YouTube:
-        - icon: mdi-youtube
-          abbr: YT
-          href: https://youtube.com/
+#- Entertainment:
+    #- YouTube:
+        #- icon: mdi-youtube
+          #abbr: YT
+          #href: https://youtube.com/
