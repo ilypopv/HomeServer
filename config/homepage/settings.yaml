@@ -2,6 +2,8 @@
 # For configuration options and examples, please see:
 # https://gethomepage.dev/configs/settings/
 
+favicon: /favicon-32x32.png
+
 providers:
   openweathermap: openweathermapapikey
   weatherapi: weatherapiapikey
