@@ -9,14 +9,15 @@
   - `.env` — secrets and `HOMEPAGE_VAR_*` variables (`chmod 600`, never commit)
   - `immich/.env` — Immich secrets and storage paths (`chmod 600`, never commit)
   - `config/` — persistent configs and databases (isolated from `/data`):
-    - `homepage/`, `prowlarr/`, `radarr/`, `sonarr/`, `navidrome/`
+    - `homepage/`, `prowlarr/`, `radarr/`, `sonarr/`, `navidrome/`, `beets/`
     - `jellyfin/` — symlinked from `~/Library/Application Support/jellyfin` -> `config/jellyfin/data`
-  - `assets/branding/homeserver/` — logo PNG served by Homepage and editable PXD source
+  - `assets/branding/homeserver/` — Homepage logo (`homeserver-logo.png`), icon (`homeserver-icon.png`), editable `.pxd` sources, and circular `favicon/` assets mounted into `/app/public/`
   - `data/` — unified media and download root (mounted as `/data` in `*arr` so **hardlinks** work without duplicating files):
     - `data/Cinema/` (`Movies/`, `Series/`) — exposed as SMB share `Cinema`
     - `data/Music/` — exposed as SMB share `Music`
     - `data/downloads/` — Transmission download directory
   - `/Volumes/TOSHIBA_HDD/HomeServerData/papra/app-data/` — Papra database and document archive (encrypted by Papra)
+  - `/Volumes/TOSHIBA_HDD/HomeServerData/open-webui/` — Open WebUI data (SQLite DB, uploads, settings)
   - `/Volumes/TOSHIBA_HDD/HomeServerData/immich/` — Immich media library
   - `immich/postgres/` — Immich database on the Samsung SSD
 
@@ -31,7 +32,9 @@
 | **Prowlarr** | Docker (`media_net`) | `9696` | `http://100.102.128.17:9696` | Indexer manager |
 | **Flaresolverr** | Docker (`media_net`) | — | Internal only (`http://flaresolverr:8191`) | Cloudflare solver for Prowlarr |
 | **Papra** | Docker (`media_net`) | `1221` | `http://100.102.128.17:1221` | Private document archive; persistent data on Toshiba HDD |
+| **Open WebUI** | Docker (`media_net`) | `8080` | `http://100.102.128.17:8080` | Chat UI for native Ollama (`host.docker.internal:11434`); data on Toshiba HDD |
 | **Immich** | Docker Compose (`immich`) | `2283` | `http://100.102.128.17:2283` | Photo and video library on Toshiba HDD; database on Samsung SSD |
+| **Ollama** | Native macOS (`brew --cask`) | `11434` | `http://127.0.0.1:11434` (`http://host.docker.internal:11434` in Docker) | Local LLM inference (Metal GPU); `OLLAMA_MAX_LOADED_MODELS=1` |
 | **Jellyfin** | Native macOS | `8096` | `http://100.102.128.17:8096` | VideoToolbox & Metal hardware transcoding |
 | **Transmission** | Native macOS (`brew`) | `9091` | `http://100.102.128.17:9091` | Torrent client (`data/downloads`) |
 | **macmon** | Native macOS (`brew`) | `9090` | `http://100.102.128.17:9090/json` | M4 power, CPU, memory & thermals |
@@ -98,7 +101,22 @@ osascript -e 'quit app "Flacora"'
 open -a OrbStack
 open -a Tailscale
 tailscale status
+
+# Ollama (native macOS cask on port 11434)
+open -a Ollama
+osascript -e 'quit app "Ollama"'
 ```
+
+### Ollama Configuration (`brew` cask)
+
+Ollama is installed as a Homebrew cask (`brew install --cask ollama`) and listens on port `11434` (accessed by Open WebUI via `http://host.docker.internal:11434`). To limit loaded models to 1 in 16 GB unified memory:
+
+```bash
+defaults write com.ollama.ollama OLLAMA_MAX_LOADED_MODELS -int 1
+defaults read com.ollama.ollama OLLAMA_MAX_LOADED_MODELS
+```
+
+Restart the Ollama app after changing `defaults` so the setting takes effect.
 
 ### Mac mini Reboot
 
@@ -113,14 +131,18 @@ sudo shutdown -r now
 ### Docker Images (One-Liner)
 
 ```bash
+# Main stack
 cd /Volumes/SAMSUNG_SSD/HomeServer && docker compose pull && docker compose up -d --remove-orphans && docker image prune -f
+
+# Immich stack
+cd /Volumes/SAMSUNG_SSD/HomeServer/immich && docker compose pull && docker compose up -d --remove-orphans && docker image prune -f
 ```
 
 ### Native Applications
 
 - **OrbStack & Tailscale:** Update via each app's updater (or package manager), then verify `docker compose ps` and `tailscale status`.
 - **Jellyfin:** Quit `Jellyfin` (`osascript -e 'quit app "Jellyfin"'`) before installing a new macOS build.
-- **Transmission & macmon:** Updated by `brew` during `upd-all -y`.
+- **Transmission, macmon & Ollama:** Updated by `brew` during `upd-all -y` (`Ollama` is installed as a `brew` cask).
 - **Flacora:** Check in-app updates or replace the app in `/Applications` from a new `.dmg`, eject the `.dmg`, and reopen.
 
 ---
