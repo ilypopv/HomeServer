@@ -47,6 +47,14 @@
 !/assets/branding/homeserver/homeserver-logo.pxd
 !/assets/branding/homeserver/homeserver-icon.png
 !/assets/branding/homeserver/homeserver-icon.pxd
+!/assets/branding/homeserver/favicon/
+/assets/branding/homeserver/favicon/*
+!/assets/branding/homeserver/favicon/homepage.ico
+!/assets/branding/homeserver/favicon/favicon-16x16.png
+!/assets/branding/homeserver/favicon/favicon-32x32.png
+!/assets/branding/homeserver/favicon/apple-touch-icon.png
+!/assets/branding/homeserver/favicon/android-chrome-192x192.png
+!/assets/branding/homeserver/favicon/android-chrome-512x512.png
 
 # Media, databases, logs, runtime files, and OS metadata.
 /data/
